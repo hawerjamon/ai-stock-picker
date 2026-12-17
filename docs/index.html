@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Stock Picker — Factor Scoring CLI for US Stocks</title>
+  <meta name="description" content="Open-source AI stock picker CLI: transparent 5-factor scoring across value, quality, momentum, growth, and sentiment with a dominant why driver for every pick." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root { --bg: #070b12; --bg-elevated: #0d1420; --bg-card: rgba(15, 23, 36, 0.78); --border: rgba(148, 163, 184, 0.14); --border-strong: rgba(167, 139, 250, 0.36); --text: #f1f5f9; --text-muted: #94a3b8; --text-dim: #64748b; --accent: #a78bfa; --accent-2: #38bdf8; --emerald: #34d399; --amber: #fbbf24; --accent-glow: rgba(167, 139, 250, 0.16); --radius: 14px; --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: var(--sans); background-color: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased; background-image: radial-gradient(ellipse 80% 50% at 50% -15%, rgba(167, 139, 250, 0.15), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 15%, rgba(56, 189, 248, 0.09), transparent 65%), linear-gradient(to right, rgba(148, 163, 184, 0.035) 1px, transparent 1px), linear-gradient(to bottom, rgba(148, 163, 184, 0.035) 1px, transparent 1px); background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+    header { position: sticky; top: 0; z-index: 40; backdrop-filter: blur(14px); background: rgba(7, 11, 18, 0.8); border-bottom: 1px solid var(--border); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 0.98rem; letter-spacing: -0.02em; }
+    .brand-mark { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, rgba(167, 139, 250, 0.24), rgba(56, 189, 248, 0.22)); border: 1px solid var(--border-strong); color: var(--accent); font-family: var(--mono); font-size: 0.78rem; font-weight: 700; }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; color: var(--text-muted); }
+    .nav-links a:hover { color: var(--text); }
+    .nav-social { display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); transition: color 0.16s ease; }
+    .nav-social:hover { color: var(--accent-2); }
+    .nav-cta { padding: 8px 14px; border-radius: 9px; background: rgba(167, 139, 250, 0.14); border: 1px solid var(--border-strong); color: var(--accent) !important; font-weight: 600; font-size: 0.85rem; transition: background 0.18s ease, transform 0.18s ease; }
+    .nav-cta:hover { background: rgba(167, 139, 250, 0.24); transform: translateY(-1px); }
+    .hero { padding: 80px 0 54px; text-align: center; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(167, 139, 250, 0.1); border: 1px solid rgba(167, 139, 250, 0.28); color: #ddd6fe; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; margin-bottom: 22px; }
+    .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+    h1 { font-size: clamp(2.5rem, 6vw, 4.15rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; margin-bottom: 18px; background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero-sub { max-width: 670px; margin: 0 auto 32px; font-size: 1.1rem; color: var(--text-muted); }
+    .hero-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-bottom: 44px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; font-size: 0.94rem; font-family: var(--sans); border: 1px solid var(--border); transition: all 0.18s ease; cursor: pointer; }
+    .btn-primary { background: linear-gradient(135deg, #a78bfa, #8b5cf6); color: #0b0618; border-color: transparent; box-shadow: 0 10px 30px rgba(167, 139, 250, 0.24); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 36px rgba(167, 139, 250, 0.36); }
+    .btn-secondary { background: var(--bg-elevated); color: var(--text); }
+    .btn-secondary:hover { border-color: rgba(148, 163, 184, 0.35); background: #131d2e; }
+    .terminal { max-width: 820px; margin: 0 auto; text-align: left; background: #0a101b; border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(167, 139, 250, 0.07); overflow: hidden; }
+    .terminal-bar { display: flex; align-items: center; justify-content: space-between; padding: 11px 16px; background: rgba(15, 23, 36, 0.92); border-bottom: 1px solid var(--border); }
+    .dots { display: flex; gap: 7px; }
+    .dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .dots span:nth-child(1) { background: #ef4444; opacity: 0.85; }
+    .dots span:nth-child(2) { background: #f59e0b; opacity: 0.85; }
+    .dots span:nth-child(3) { background: #10b981; opacity: 0.85; }
+    .terminal-title { font-family: var(--mono); font-size: 0.76rem; color: var(--text-dim); }
+    .copy-btn { font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); background: rgba(148, 163, 184, 0.08); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; cursor: pointer; transition: all 0.15s ease; }
+    .copy-btn:hover { color: var(--text); border-color: var(--border-strong); }
+    .terminal pre { padding: 18px 22px; font-family: var(--mono); font-size: 0.84rem; line-height: 1.7; overflow-x: auto; color: #e2e8f0; }
+    .terminal-out { border-top: 1px solid var(--border); background: rgba(7, 11, 18, 0.65); padding: 14px 22px 18px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.65; color: #94a3b8; overflow-x: auto; }
+    .terminal-out-label { display: block; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px; }
+    .prompt { color: var(--accent); user-select: none; }
+    .cmd-comment { color: var(--text-dim); }
+    .cmd-flag { color: var(--accent-2); }
+    .out-hi { color: #ddd6fe; font-weight: 600; }
+    section { padding: 54px 0; }
+    .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 26px; flex-wrap: wrap; }
+    .kicker { font-family: var(--mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 6px; }
+    h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.025em; }
+    .section-desc { color: var(--text-muted); max-width: 540px; font-size: 0.95rem; }
+    .section-desc code { font-family: var(--mono); font-size: 0.84rem; color: var(--accent); background: rgba(167, 139, 250, 0.1); padding: 2px 6px; border-radius: 5px; }
+    .weights-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    .card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; backdrop-filter: blur(8px); transition: border-color 0.2s ease, transform 0.2s ease; }
+    .card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+    .weight-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+    .weight-name { font-weight: 600; font-size: 0.98rem; }
+    .weight-pct { font-family: var(--mono); font-size: 1.25rem; font-weight: 700; color: var(--accent); }
+    .weight-bar { height: 5px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; margin-bottom: 12px; }
+    .weight-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .weight-desc { font-size: 0.84rem; color: var(--text-muted); }
+    .meta-strip { margin-top: 18px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+    .mini-card { background: rgba(13, 20, 32, 0.7); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 12px; }
+    .mini-icon { width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; background: rgba(167, 139, 250, 0.12); border: 1px solid rgba(167, 139, 250, 0.28); color: var(--accent); font-family: var(--mono); font-size: 0.76rem; font-weight: 700; flex-shrink: 0; }
+    .mini-card strong { display: block; font-size: 0.92rem; font-weight: 600; }
+    .mini-card span { font-size: 0.82rem; color: var(--text-muted); }
+    .demo-shell { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.42); }
+    .tuner-panel { background: rgba(7, 11, 18, 0.55); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    .tuner-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
+    .sliders-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    .slider-item { background: rgba(15, 23, 36, 0.65); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .slider-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.8rem; margin-bottom: 6px; }
+    .slider-head label { font-weight: 600; color: var(--text); }
+    .slider-val { font-family: var(--mono); color: var(--accent); font-weight: 700; font-size: 0.82rem; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    .filter-pills, .view-toggle { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .pill-btn { font-family: var(--mono); font-size: 0.78rem; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill-btn:hover { color: var(--text); border-color: rgba(148, 163, 184, 0.35); }
+    .pill-btn.active { background: rgba(167, 139, 250, 0.16); border-color: var(--accent); color: #ddd6fe; }
+    .btn-sm { padding: 6px 12px; font-size: 0.78rem; border-radius: 8px; font-family: var(--mono); border: 1px solid var(--border); background: rgba(148, 163, 184, 0.08); color: var(--text-muted); cursor: pointer; transition: all 0.15s ease; }
+    .btn-sm:hover { color: var(--text); border-color: var(--border-strong); }
+    .table-wrap { background: rgba(7, 11, 18, 0.55); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .table-header-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 12px 18px; border-bottom: 1px solid var(--border); background: rgba(15, 23, 36, 0.85); font-family: var(--mono); font-size: 0.78rem; color: var(--text-muted); }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 13px 16px; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { font-family: var(--mono); font-size: 0.73rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-dim); font-weight: 600; background: rgba(7, 11, 18, 0.4); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(167, 139, 250, 0.05); }
+    .rank-num { font-family: var(--mono); color: var(--text-dim); font-weight: 600; }
+    .ticker-cell { display: flex; align-items: center; gap: 10px; }
+    .ticker-badge { font-family: var(--mono); font-weight: 700; font-size: 0.82rem; padding: 4px 8px; border-radius: 7px; background: rgba(167, 139, 250, 0.14); border: 1px solid rgba(167, 139, 250, 0.28); color: #ddd6fe; min-width: 58px; text-align: center; }
+    .company-name { color: var(--text-muted); font-size: 0.87rem; }
+    .score-cell { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 700; font-size: 0.92rem; }
+    .score-track { width: 90px; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+    .score-bar { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+    .mini-factors { font-family: var(--mono); font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; }
+    .why-pill { display: inline-block; font-family: var(--mono); font-size: 0.75rem; font-weight: 600; padding: 3px 9px; border-radius: 999px; border: 1px solid transparent; }
+    .why-growth { background: rgba(167, 139, 250, 0.14); border-color: rgba(167, 139, 250, 0.34); color: #c4b5fd; }
+    .why-quality { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.34); color: #7dd3fc; }
+    .why-value { background: rgba(52, 211, 153, 0.14); border-color: rgba(52, 211, 153, 0.34); color: #6ee7b7; }
+    .why-momentum { background: rgba(251, 191, 36, 0.14); border-color: rgba(251, 191, 36, 0.34); color: #fde68a; }
+    .why-sentiment { background: rgba(251, 113, 133, 0.14); border-color: rgba(251, 113, 133, 0.34); color: #fda4af; }
+    .json-box { display: none; background: #0a101b; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+    .json-box.show { display: block; }
+    .json-box pre { padding: 16px 20px; font-family: var(--mono); font-size: 0.8rem; line-height: 1.6; color: #cbd5e1; max-height: 440px; overflow: auto; }
+    .faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    details { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; transition: border-color 0.2s ease; }
+    details[open] { border-color: var(--border-strong); }
+    summary { list-style: none; cursor: pointer; font-weight: 600; font-size: 0.97rem; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after { content: '+'; content: '+'  / ''; font-family: var(--mono); color: var(--accent); font-size: 1.15rem; flex-shrink: 0; }
+    details[open] > summary::after { content: '\2212'; content: '\2212'  / ''; }
+    details p { margin-top: 12px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6; }
+    details code { font-family: var(--mono); font-size: 0.82rem; color: var(--accent); background: rgba(167, 139, 250, 0.1); padding: 2px 6px; border-radius: 5px; }
+    footer { border-top: 1px solid var(--border); padding: 34px 0 48px; margin-top: 24px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 0.88rem; color: var(--text-dim); }
+    .footer-links { display: flex; align-items: center; gap: 16px; }
+    .footer-links a:hover { color: var(--accent); }
+    .disclaimer { color: var(--text-muted); font-weight: 500; }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+     }
+    @media (max-width: 980px) { .weights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sliders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .meta-strip { grid-template-columns: 1fr; }
+    .faq-grid { grid-template-columns: 1fr; }
+     }
+    @media (max-width: 640px) { .nav-links a:not(.nav-cta):not(.nav-social) { display: none; }
+    .weights-grid { grid-template-columns: 1fr; }
+    .sliders-grid { grid-template-columns: 1fr; }
+    .score-track { display: none; }
+    .mini-factors { display: none; }
+    th, td { padding: 11px 12px; font-size: 0.84rem; }
+     }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-mark">AP</span>
+        <span>ai-stock-picker</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#model">Factors</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#demo">Screener</a>
+        <a href="#faq">FAQ</a>
+        <a href="https://t.me/yyexe" target="_blank" rel="noopener noreferrer" aria-label="Telegram @yyexe" title="Telegram @yyexe" class="nav-social"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M21.944 4.112a1.25 1.25 0 0 0-1.355-.202L2.768 11.177a1.15 1.15 0 0 0 .084 2.164l4.53 1.483 1.755 5.458a1.05 1.05 0 0 0 1.737.417l2.548-2.487 4.745 3.495a1.22 1.22 0 0 0 1.918-.723l2.927-15.49a1.25 1.25 0 0 0-.068-1.382ZM18.43 7.64l-8.442 7.56a.55.55 0 0 0-.176.33l-.34 2.707-.948-2.95 9.906-7.647Z"/></svg></a>
+        <a href="#discord" class="nav-social" title="Discord: yyexee (click to copy)" aria-label="Discord: yyexee" onclick="navigator.clipboard&&navigator.clipboard.writeText('yyexee');return false;"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.79 19.79 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.865-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.028C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.029ZM8.02 15.33c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418Zm7.975 0c-1.183 0-2.157-1.086-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418Z"/></svg></a>
+        <a href="https://github.com/ai-stock-picker" class="nav-cta" target="_blank" rel="noopener noreferrer">GitHub Repo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="badge">
+          <span class="badge-dot"></span>
+          Open-Source Python CLI · 5-Factor Composite · 12-Name US Universe
+        </div>
+        <h1>AI Stock Picker</h1>
+        <p class="hero-sub">
+          Transparent multi-factor US equity ranker you can audit line by line. Score stocks across value, quality, momentum, growth, and sentiment, with a clear dominant <code>why</code> driver for every pick.
+        </p>
+        <div class="hero-actions">
+          <a href="#demo" class="btn btn-primary">Explore Factor Screener</a>
+          <a href="#quickstart" class="btn btn-secondary">Run Quick Start</a>
+        </div>
+
+        <div class="terminal" id="quickstart">
+          <div class="terminal-bar">
+            <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+            <span class="terminal-title">bash — ai-stock-picker</span>
+            <button type="button" class="copy-btn" id="copyCmdBtn">Copy</button>
+          </div>
+          <pre id="quickStartCode"><span class="cmd-comment"># Clone the repository and rank the bundled 12-stock US universe</span>
+<span class="prompt">$ </span>git clone https://github.com/ai-stock-picker.git
+<span class="prompt">$ </span>cd ai-stock-picker
+<span class="prompt">$ </span>python -m ai_stock_picker pick <span class="cmd-flag">--top 10</span>
+<span class="prompt">$ </span>python -m ai_stock_picker pick <span class="cmd-flag">--top 5 --json</span></pre>
+          <div class="terminal-out" aria-label="Real CLI output">
+            <span class="terminal-out-label">Verified CLI Output (Top 5)</span>
+            <div>| # | Ticker | Name &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Score | Why &nbsp;&nbsp;&nbsp;&nbsp;|</div>
+            <div>| 1 | <span class="out-hi">NVDA</span> &nbsp; | NVIDIA &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 77.0 &nbsp;| growth &nbsp;|</div>
+            <div>| 2 | <span class="out-hi">META</span> &nbsp; | Meta Platforms | 75.5 &nbsp;| quality |</div>
+            <div>| 3 | <span class="out-hi">MSFT</span> &nbsp; | Microsoft &nbsp;&nbsp;&nbsp;&nbsp; | 72.8 &nbsp;| quality |</div>
+            <div>| 4 | <span class="out-hi">LLY</span> &nbsp;&nbsp; | Eli Lilly &nbsp;&nbsp;&nbsp;&nbsp; | 72.7 &nbsp;| quality |</div>
+            <div>| 5 | <span class="out-hi">GOOGL</span> &nbsp;| Alphabet &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 72.4 &nbsp;| quality |</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Deterministic Factor Model</div>
+            <h2>Five-Factor Composite Weights</h2>
+          </div>
+          <p class="section-desc">
+            Default weights in <code>core.py</code> sum to 100%, while <code>why</code> identifies each stock's highest-scoring raw pillar.
+          </p>
+        </div>
+
+        <div class="weights-grid">
+          <article class="card">
+            <div class="weight-top">
+              <span class="weight-name">Value</span>
+              <span class="weight-pct tabular">25%</span>
+            </div>
+            <div class="weight-bar"><div class="weight-fill" style="width: 25%;"></div></div>
+            <p class="weight-desc">Valuation discipline capturing earnings yield, free cash flow multiples, and price-to-fundamentals.</p>
+          </article>
+
+          <article class="card">
+            <div class="weight-top">
+              <span class="weight-name">Quality</span>
+              <span class="weight-pct tabular">25%</span>
+            </div>
+            <div class="weight-bar"><div class="weight-fill" style="width: 25%;"></div></div>
+            <p class="weight-desc">Return on equity, margin stability, balance-sheet resilience, and durable competitive moats.</p>
+          </article>
+
+          <article class="card">
+            <div class="weight-top">
+              <span class="weight-name">Momentum</span>
+              <span class="weight-pct tabular">20%</span>
+            </div>
+            <div class="weight-bar"><div class="weight-fill" style="width: 20%;"></div></div>
+            <p class="weight-desc">Medium-term relative price strength and institutional trend persistence against large-cap peers.</p>
+          </article>
+
+          <article class="card">
+            <div class="weight-top">
+              <span class="weight-name">Growth</span>
+              <span class="weight-pct tabular">20%</span>
+            </div>
+            <div class="weight-bar"><div class="weight-fill" style="width: 20%;"></div></div>
+            <p class="weight-desc">Top-line expansion, EPS compounding trajectory, and secular end-market demand acceleration.</p>
+          </article>
+
+          <article class="card">
+            <div class="weight-top">
+              <span class="weight-name">Sentiment</span>
+              <span class="weight-pct tabular">10%</span>
+            </div>
+            <div class="weight-bar"><div class="weight-fill" style="width: 10%;"></div></div>
+            <p class="weight-desc">Estimate revision breadth and market positioning signal weighted lightly to avoid chasing hype.</p>
+          </article>
+        </div>
+
+        <div class="meta-strip">
+          <div class="mini-card">
+            <div class="mini-icon">12</div>
+            <div>
+              <strong>Bundled 12-Name US Universe</strong>
+              <span>Ready-to-run <code>data/universe.csv</code> spanning tech, healthcare, finance, energy, and retail.</span>
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-icon">WHY</div>
+            <div>
+              <strong>Transparent <code>why</code> Driver</strong>
+              <span>Every pick surfaces its single strongest factor rather than hiding behind a black-box score.</span>
+            </div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-icon">CSV</div>
+            <div>
+              <strong>Bring Your Own CSV via <code>--csv</code></strong>
+              <span>Swap in your custom factor dataset anytime without changing a single line of Python.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="demo">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Interactive Factor Screener</div>
+            <h2>Live Weight Tuner &amp; 12-Stock Leaderboard</h2>
+          </div>
+          <p class="section-desc">
+            Tune factor weights below to re-rank all 12 names from <code>data/universe.csv</code> in real time, filter by <code>why</code> driver, or inspect JSON output.
+          </p>
+        </div>
+
+        <div class="demo-shell">
+          <div class="tuner-panel">
+            <div class="tuner-top">
+              <strong style="font-size:0.92rem;">Factor Weight Sliders (auto-normalized to 100%)</strong>
+              <button type="button" class="btn-sm" id="resetWeightsBtn">Reset Default Weights</button>
+            </div>
+            <div class="sliders-grid">
+              <div class="slider-item">
+                <div class="slider-head">
+                  <label for="wValue">Value</label>
+                  <span class="slider-val tabular" id="pctValue">25.0%</span>
+                </div>
+                <input type="range" id="wValue" min="0" max="100" step="5" value="25" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <label for="wQuality">Quality</label>
+                  <span class="slider-val tabular" id="pctQuality">25.0%</span>
+                </div>
+                <input type="range" id="wQuality" min="0" max="100" step="5" value="25" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <label for="wMomentum">Momentum</label>
+                  <span class="slider-val tabular" id="pctMomentum">20.0%</span>
+                </div>
+                <input type="range" id="wMomentum" min="0" max="100" step="5" value="20" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <label for="wGrowth">Growth</label>
+                  <span class="slider-val tabular" id="pctGrowth">20.0%</span>
+                </div>
+                <input type="range" id="wGrowth" min="0" max="100" step="5" value="20" />
+              </div>
+              <div class="slider-item">
+                <div class="slider-head">
+                  <label for="wSentiment">Sentiment</label>
+                  <span class="slider-val tabular" id="pctSentiment">10.0%</span>
+                </div>
+                <input type="range" id="wSentiment" min="0" max="100" step="5" value="10" />
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <div class="filter-pills" role="group" aria-label="Filter by why driver">
+              <button type="button" class="pill-btn active" data-filter="all">All (12)</button>
+              <button type="button" class="pill-btn" data-filter="quality">why: quality</button>
+              <button type="button" class="pill-btn" data-filter="growth">why: growth</button>
+              <button type="button" class="pill-btn" data-filter="value">why: value</button>
+            </div>
+            <div class="view-toggle" role="group" aria-label="Output format">
+              <button type="button" class="pill-btn active" id="viewTableBtn">Table View</button>
+              <button type="button" class="pill-btn" id="viewJsonBtn">JSON View</button>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="tableWrap">
+            <div class="table-header-bar">
+              <span>data/universe.csv · 12 US large-cap tickers</span>
+              <span class="tabular" id="weightsSummary">weights: 25 / 25 / 20 / 20 / 10</span>
+            </div>
+            <div style="overflow-x: auto;">
+              <table class="tabular">
+                <thead>
+                  <tr>
+                    <th>Rank</th>
+                    <th>Ticker</th>
+                    <th>Composite Score</th>
+                    <th>5-Factor Breakdown (V / Q / M / G / S)</th>
+                    <th>Why</th>
+                  </tr>
+                </thead>
+                <tbody id="leaderBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="json-box" id="jsonBox">
+            <div class="table-header-bar">
+              <span>python -m ai_stock_picker pick --top 12 --json</span>
+              <button type="button" class="copy-btn" id="copyJsonBtn">Copy JSON</button>
+            </div>
+            <pre id="jsonOut"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-heading">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <div class="kicker">Documentation</div>
+            <h2 id="faq-heading">Frequently Asked Questions</h2>
+          </div>
+        </div>
+
+        <div class="faq-grid">
+          <details open>
+            <summary>How is the dominant <code>why</code> driver chosen?</summary>
+            <p>
+              In <code>core.py</code>, <code>why = max(WEIGHTS, key=lambda k: r[k])</code> selects the factor pillar with the highest raw score for that ticker (for example, <code>growth</code> 95 for NVDA, or <code>quality</code> 90 for Eli Lilly).
+            </p>
+          </details>
+
+          <details open>
+            <summary>Does ai-stock-picker require an API key or LLM?</summary>
+            <p>
+              No. Everything runs offline using Python's built-in <code>csv</code> module and deterministic weighted arithmetic against the bundled 12-name CSV snapshot.
+            </p>
+          </details>
+
+          <details>
+            <summary>How do I score my own stock universe?</summary>
+            <p>
+              Create a CSV with columns <code>ticker,name,value,quality,momentum,growth,sentiment</code> and pass <code>--csv your_file.csv</code> to <code>python -m ai_stock_picker pick</code>.
+            </p>
+          </details>
+
+          <details>
+            <summary>Is this tool financial or investment advice?</summary>
+            <p>
+              No. <code>ai-stock-picker</code> is an educational open-source factor scoring CLI for transparent quantitative research. Nothing here is investment advice.
+            </p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="footer-links">
+        <span>ai-stock-picker · Open-Source Python CLI</span>
+        <a href="https://github.com/ai-stock-picker" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+      <span class="disclaimer">Educational use only. Not investment advice.</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const UNIVERSE = [
+        { ticker: 'NVDA', name: 'NVIDIA', value: 40, quality: 85, momentum: 90, growth: 95, sentiment: 88 },
+        { ticker: 'MSFT', name: 'Microsoft', value: 55, quality: 88, momentum: 70, growth: 75, sentiment: 80 },
+        { ticker: 'GOOGL', name: 'Alphabet', value: 70, quality: 82, momentum: 65, growth: 70, sentiment: 74 },
+        { ticker: 'AMZN', name: 'Amazon', value: 50, quality: 70, momentum: 60, growth: 72, sentiment: 70 },
+        { ticker: 'META', name: 'Meta Platforms', value: 60, quality: 85, momentum: 80, growth: 78, sentiment: 76 },
+        { ticker: 'AVGO', name: 'Broadcom', value: 45, quality: 80, momentum: 75, growth: 82, sentiment: 72 },
+        { ticker: 'JPM', name: 'JPMorgan', value: 72, quality: 84, momentum: 58, growth: 45, sentiment: 66 },
+        { ticker: 'UNH', name: 'UnitedHealth', value: 68, quality: 78, momentum: 50, growth: 40, sentiment: 60 },
+        { ticker: 'LLY', name: 'Eli Lilly', value: 35, quality: 90, momentum: 78, growth: 88, sentiment: 82 },
+        { ticker: 'COST', name: 'Costco', value: 30, quality: 86, momentum: 62, growth: 55, sentiment: 70 },
+        { ticker: 'XOM', name: 'Exxon Mobil', value: 66, quality: 72, momentum: 52, growth: 30, sentiment: 55 },
+        { ticker: 'V', name: 'Visa', value: 52, quality: 88, momentum: 60, growth: 58, sentiment: 68 }
+      ];
+
+      const KEYS = ['value', 'quality', 'momentum', 'growth', 'sentiment'];
+      const DEFAULTS = { value: 25, quality: 25, momentum: 20, growth: 20, sentiment: 10 };
+
+      const sliders = {
+        value: document.getElementById('wValue'),
+        quality: document.getElementById('wQuality'),
+        momentum: document.getElementById('wMomentum'),
+        growth: document.getElementById('wGrowth'),
+        sentiment: document.getElementById('wSentiment')
+      };
+
+      const pctLabels = {
+        value: document.getElementById('pctValue'),
+        quality: document.getElementById('pctQuality'),
+        momentum: document.getElementById('pctMomentum'),
+        growth: document.getElementById('pctGrowth'),
+        sentiment: document.getElementById('pctSentiment')
+      };
+
+      const leaderBody = document.getElementById('leaderBody');
+      const weightsSummary = document.getElementById('weightsSummary');
+      const tableWrap = document.getElementById('tableWrap');
+      const jsonBox = document.getElementById('jsonBox');
+      const jsonOut = document.getElementById('jsonOut');
+      const filterBtns = document.querySelectorAll('[data-filter]');
+      const viewTableBtn = document.getElementById('viewTableBtn');
+      const viewJsonBtn = document.getElementById('viewJsonBtn');
+
+      let activeFilter = 'all';
+      let viewMode = 'table';
+
+      function roundHalfEven1(n) {
+        const scaled = n * 10;
+        const floor = Math.floor(scaled);
+        const diff = scaled - floor;
+        if (Math.abs(diff - 0.5) < 1e-9) {
+          return (floor % 2 === 0 ? floor : floor + 1) / 10;
+        }
+        return Math.round(scaled) / 10;
+      }
+
+      function computeRows() {
+        const raw = {};
+        let total = 0;
+        KEYS.forEach(k => {
+          raw[k] = parseFloat(sliders[k].value) || 0;
+          total += raw[k];
+        });
+
+        const norm = {};
+        KEYS.forEach(k => {
+          norm[k] = total > 0 ? raw[k] / total : 0.2;
+          pctLabels[k].textContent = (norm[k] * 100).toFixed(1) + '%';
+        });
+
+        weightsSummary.textContent = 'weights: ' + KEYS.map(k => Math.round(norm[k] * 100)).join(' / ');
+
+        const scored = UNIVERSE.map(row => {
+          let sum = 0;
+          let why = KEYS[0];
+          let maxVal = -Infinity;
+          KEYS.forEach(k => {
+            sum += norm[k] * row[k];
+            if (row[k] > maxVal) {
+              maxVal = row[k];
+              why = k;
+            }
+          });
+          return {
+            ticker: row.ticker,
+            name: row.name,
+            score: roundHalfEven1(sum),
+            why: why,
+            factors: row
+          };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        scored.forEach((item, idx) => { item.rank = idx + 1; });
+        return scored;
+      }
+
+      function render() {
+        const ranked = computeRows();
+        const filtered = activeFilter === 'all' ? ranked : ranked.filter(r => r.why === activeFilter);
+
+        let html = '';
+        filtered.forEach(item => {
+          const f = item.factors;
+          const rankPad = item.rank < 10 ? '0' + item.rank : String(item.rank);
+          html += '<tr>' +
+            '<td class="rank-num">#' + rankPad + '</td>' +
+            '<td><div class="ticker-cell"><span class="ticker-badge">' + item.ticker + '</span><span class="company-name">' + item.name + '</span></div></td>' +
+            '<td><div class="score-cell"><span>' + item.score.toFixed(1) + '</span><div class="score-track"><div class="score-bar" style="width:' + Math.min(100, item.score) + '%"></div></div></div></td>' +
+            '<td class="mini-factors">' + f.value + ' / ' + f.quality + ' / ' + f.momentum + ' / ' + f.growth + ' / ' + f.sentiment + '</td>' +
+            '<td><span class="why-pill why-' + item.why + '">' + item.why + '</span></td>' +
+            '</tr>';
+        });
+
+        if (!filtered.length) {
+          html = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No tickers match this why filter.</td></tr>';
+        }
+        leaderBody.innerHTML = html;
+
+        const jsonPayload = filtered.map(({ ticker, name, score, why, rank }) => ({
+          ticker, name, score, why, rank
+        }));
+        jsonOut.textContent = JSON.stringify(jsonPayload, null, 2);
+
+        tableWrap.style.display = viewMode === 'table' ? 'block' : 'none';
+        jsonBox.classList.toggle('show', viewMode === 'json');
+      }
+
+      KEYS.forEach(k => sliders[k].addEventListener('input', render));
+
+      document.getElementById('resetWeightsBtn').addEventListener('click', () => {
+        KEYS.forEach(k => { sliders[k].value = DEFAULTS[k]; });
+        render();
+      });
+
+      filterBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          filterBtns.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeFilter = btn.dataset.filter;
+          render();
+        });
+      });
+
+      viewTableBtn.addEventListener('click', () => {
+        viewMode = 'table';
+        viewTableBtn.classList.add('active');
+        viewJsonBtn.classList.remove('active');
+        render();
+      });
+
+      viewJsonBtn.addEventListener('click', () => {
+        viewMode = 'json';
+        viewJsonBtn.classList.add('active');
+        viewTableBtn.classList.remove('active');
+        render();
+      });
+
+      function bindCopy(btnId, getText) {
+        const btn = document.getElementById(btnId);
+        btn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(getText());
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = btnId === 'copyJsonBtn' ? 'Copy JSON' : 'Copy'; }, 1600);
+          } catch (_) {
+            btn.textContent = 'Select & Copy';
+          }
+        });
+      }
+
+      bindCopy('copyCmdBtn', () => [
+        'git clone https://github.com/ai-stock-picker.git',
+        'cd ai-stock-picker',
+        'python -m ai_stock_picker pick --top 10',
+        'python -m ai_stock_picker pick --top 5 --json'
+      ].join('\n'));
+
+      bindCopy('copyJsonBtn', () => jsonOut.textContent);
+
+      render();
+    })();
+  </script>
+</body>
+</html>

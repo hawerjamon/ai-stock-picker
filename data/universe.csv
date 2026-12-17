@@ -1,0 +1,13 @@
+ticker,name,value,quality,momentum,growth,sentiment
+NVDA,NVIDIA,40,85,90,95,88
+MSFT,Microsoft,55,88,70,75,80
+GOOGL,Alphabet,70,82,65,70,74
+AMZN,Amazon,50,70,60,72,70
+META,Meta Platforms,60,85,80,78,76
+AVGO,Broadcom,45,80,75,82,72
+JPM,JPMorgan,72,84,58,45,66
+UNH,UnitedHealth,68,78,50,40,60
+LLY,Eli Lilly,35,90,78,88,82
+COST,Costco,30,86,62,55,70
+XOM,Exxon Mobil,66,72,52,30,55
+V,Visa,52,88,60,58,68
