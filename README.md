@@ -54,3 +54,18 @@ Sample output:
 ## Disclaimer
 
 Educational and informational use only. Not investment advice.
+
+## Citation
+
+```bibtex
+@software{ai-stock-picker,
+  title = {AI Stock Picker},
+  author = {hawerjamon},
+  year = {2026},
+  url = {https://github.com/hawerjamon/ai-stock-picker}
+}
+```
+
+Architecture: `core.py` (pure stdlib) → `__main__.py` (CLI) → `data/` (bundled CSV) → `docs/` (GitHub Pages landing).
+
+Code: https://github.com/hawerjamon/ai-stock-picker
