@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://hawerjamon.github.io/ai-stock-picker/sitemap.xml
