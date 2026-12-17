@@ -5,26 +5,52 @@
 </p>
 
 <a href="https://hawerjamon.github.io/ai-stock-picker/">⬆️ Open the AI Stock Picker website</a>
+<p align="center">
+<img src="https://img.shields.io/badge/python-3.10%2B-3776ab?logo=python&logoColor=white" alt="Python">
+<img src="https://img.shields.io/badge/license-MIT-3da639" alt="License">
+<img src="https://img.shields.io/badge/deps-stdlib%20only-0f766e" alt="Deps">
+</p>
 
-# AI Stock Picker — Factor Scoring CLI for US Stocks
+<h1 align="center">AI Stock Picker</h1>
 
-> An **AI stock picker** you can audit: five factor scores in, a ranked shortlist with a one-word "why" out.
+<p align="center"><em>AI stock picker — 5-factor scoring for US stocks, with a one-word why.</em></p>
+
+---
 
 ## What it does
-- Scores a bundled 12-name US universe on value (25%), quality (25%), momentum (20%), growth (20%), sentiment (10%).
-- Outputs a ranked markdown table or JSON, with the top driver for each pick.
-- Swap in your own CSV to score any universe.
+
+- Value 25% · quality 25% · momentum 20% · growth 20% · sentiment 10%
+- Ranked markdown table or JSON, with the top driver for each pick
+- Bring your own CSV universe — same columns
 
 ## Quick start
+
 ```bash
+git clone https://github.com/hawerjamon/ai-stock-picker
+cd ai-stock-picker
 python -m ai_stock_picker pick --top 10
-python -m ai_stock_picker pick --top 5 --json
 ```
 
+Sample output:
+
+```text
+→ NVDA 77.0 growth · META 75.5 quality · MSFT 72.8 quality
+```
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pick --top N [--json] [--csv file]` | rank the bundled universe (or your CSV) |
+
 ## FAQ
-**How does the AI stock picker rank stocks?** — Weighted factor composite, not a black-box model; the `why` column names the dominant factor.
+
+**How does the AI stock picker rank stocks?** — Weighted factor composite — not a black-box model.
+
 **Do I need an API key?** — No.
-**Is this investment advice?** — No.
+
+**Is this investment advice?** — No — educational use only.
 
 ## Disclaimer
+
 Educational and informational use only. Not investment advice.
