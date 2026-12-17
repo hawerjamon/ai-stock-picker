@@ -1,3 +1,11 @@
+<p align="center">
+  <a href="https://hawerjamon.github.io/ai-stock-picker/">
+    <img src="docs/assets/banner.svg" alt="AI Stock Picker" width="840">
+  </a>
+</p>
+
+<a href="https://hawerjamon.github.io/ai-stock-picker/">⬆️ Open the AI Stock Picker website</a>
+
 # AI Stock Picker — Factor Scoring CLI for US Stocks
 
 > An **AI stock picker** you can audit: five factor scores in, a ranked shortlist with a one-word "why" out.
