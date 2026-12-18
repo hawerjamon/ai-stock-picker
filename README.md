@@ -73,3 +73,5 @@ Code: https://github.com/hawerjamon/ai-stock-picker
 ## Markets & indices
 
 The bundled universe covers US AI-related names on the Nasdaq and NYSE; you can swap in your own CSV for S&P 500, Dow Jones Industrial Average, Russell 2000 or Hang Seng Index constituents.
+
+<!-- Last updated: 2026-12-18 -->
