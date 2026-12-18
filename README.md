@@ -69,3 +69,7 @@ Educational and informational use only. Not investment advice.
 Architecture: `core.py` (pure stdlib) → `__main__.py` (CLI) → `data/` (bundled CSV) → `docs/` (GitHub Pages landing).
 
 Code: https://github.com/hawerjamon/ai-stock-picker
+
+## Markets & indices
+
+The bundled universe covers US AI-related names on the Nasdaq and NYSE; you can swap in your own CSV for S&P 500, Dow Jones Industrial Average, Russell 2000 or Hang Seng Index constituents.
